@@ -16,7 +16,7 @@ You need two parts: the extension, and a small companion program that reads and 
      ```sh
      curl -L https://github.com/Klaster1/fs-access-polyfill/releases/latest/download/fs-access-polyfill-macos.tar.gz | tar xz && ./fs-access-polyfill
      ```
-   - Linux (x86-64):
+   - Linux (x86-64, Ubuntu 22.04, Debian 12 or newer):
      ```sh
      curl -L https://github.com/Klaster1/fs-access-polyfill/releases/latest/download/fs-access-polyfill-linux.tar.gz | tar xz && ./fs-access-polyfill
      ```
@@ -46,6 +46,7 @@ On Linux, the file dialogs come from the desktop portal, and the question about 
 - `showDirectoryPicker` and dropped files.
 - Picked files inside web workers. A worker gets a `NotFoundError`.
 - Files over 512 MB, since a file goes through memory as a whole.
+- Pages inside frames.
 - Private windows and Firefox for Android.
 - Firefox from Flatpak: its sandbox keeps the companion out. I haven't tried the Snap version.
 

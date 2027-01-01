@@ -1,4 +1,4 @@
-name: Release
+name: Test and release
 
 on:
   push:
@@ -13,12 +13,17 @@ permissions:
 concurrency: release # Two quick pushes to master must not race on the release pull request.
 
 jobs:
+  test:
+    uses: ./.github/workflows/ci.yml
+
   version:
+    needs: test
     # Nobody can download a release of a private repository. Start the workflow by hand to try it there.
     if: ${{ !github.event.repository.private || github.event_name == 'workflow_dispatch' }}
     runs-on: ubuntu-latest
     outputs:
-      tag: ${{ steps.release.outputs.tag_name }}
+      # The first step makes the release when someone merged the pull request by hand.
+      tag: ${{ steps.release.outputs.tag_name || steps.pull-request.outputs.tag_name }}
     steps:
       # Release Please keeps a pull request open that bumps the version and writes CHANGELOG.md from the commit titles.
       - uses: googleapis/release-please-action@v5
@@ -54,8 +59,11 @@ jobs:
             targets: x86_64-pc-windows-msvc
           - os: macos-latest
             targets: aarch64-apple-darwin x86_64-apple-darwin
+          # The program loads D-Bus at run time, which a static musl build can't do. A build in an old Debian also
+          # starts on systems with an older C library than the one of ubuntu-latest.
           - os: ubuntu-latest
-            targets: x86_64-unknown-linux-musl
+            targets: x86_64-unknown-linux-gnu
+            in: docker run --rm -v "$PWD:/src" -w /src rust:1-bookworm
     runs-on: ${{ matrix.os }}
     defaults:
       run:
@@ -71,7 +79,7 @@ jobs:
         run: |
           rustup target add ${{ matrix.targets }}
           for target in ${{ matrix.targets }}; do
-            cargo build --release --locked --manifest-path companion/Cargo.toml --target "$target"
+            ${{ matrix.in }} cargo build --release --locked --manifest-path companion/Cargo.toml --target "$target"
           done
           mkdir out
       - name: Upload the Windows program
@@ -89,7 +97,7 @@ jobs:
       - name: Upload the Linux program
         if: runner.os == 'Linux'
         run: |
-          cp companion/target/x86_64-unknown-linux-musl/release/fs-access-polyfill out/
+          cp companion/target/x86_64-unknown-linux-gnu/release/fs-access-polyfill out/
           tar czf fs-access-polyfill-linux.tar.gz -C out fs-access-polyfill
           gh release upload "$TAG" fs-access-polyfill-linux.tar.gz
 
