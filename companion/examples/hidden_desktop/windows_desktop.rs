@@ -44,7 +44,7 @@ use windows::Win32::UI::Accessibility::{
 use windows::Win32::UI::WindowsAndMessaging::{
     EnumChildWindows, EnumWindows, GWL_STYLE, GetClassNameW, GetDlgItem, GetParent, GetWindowLongW,
     GetWindowTextW, IsWindow, IsWindowVisible, PostMessageW, SMTO_ABORTIFHUNG, SendMessageTimeoutW,
-    WM_CLOSE, WM_GETTEXT, WM_SETTEXT,
+    WM_CLOSE, WM_GETTEXT,
 };
 use windows::core::{BOOL, GUID, Interface, PCWSTR, PWSTR};
 
@@ -53,6 +53,8 @@ const INSIDE: &str = "HIDDEN_DESKTOP_NAME";
 const TIMEOUT: Duration = Duration::from_secs(15);
 const DESKTOP_ALL_ACCESS: u32 = 0x01ff;
 const BM_CLICK: u32 = 0x00f5;
+const EM_REPLACESEL: u32 = 0x00c2;
+const EM_SETSEL: u32 = 0x00b1;
 const CB_GETCOUNT: u32 = 0x0146;
 const CB_GETLBTEXT: u32 = 0x0148;
 const TDM_CLICK_BUTTON: u32 = 0x0400 + 102;
@@ -404,7 +406,9 @@ fn answer(command: &Value) -> Result<Value, Failure> {
         "file" => {
             let name = name.ok_or("this is not a file dialog")?;
             let path = wide(command["path"].as_str().ok_or("no path")?);
-            send(name, WM_SETTEXT, 0, path.as_ptr() as isize);
+            // WM_SETTEXT doesn't count as typing. A dialog that hides known extensions then ignores it.
+            send(name, EM_SETSEL, 0, -1);
+            send(name, EM_REPLACESEL, 0, path.as_ptr() as isize);
             let ok = unsafe { GetDlgItem(Some(dialog), IDOK)? };
             post(ok, BM_CLICK, 0);
             accept_overwrite(dialog)?;
