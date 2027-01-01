@@ -102,7 +102,6 @@ jobs:
           gh release upload "$TAG" fs-access-polyfill-linux.tar.gz
 
   extension:
-    # Firefox offers the update as soon as updates.json is there, so the companion's files go first.
     needs: [version, companion]
     runs-on: ubuntu-latest
     steps:
@@ -128,3 +127,9 @@ jobs:
           mv dist/signed/*.xpi dist/fs-access-polyfill.xpi
           node scripts/updates.ts
           gh release upload "$TAG" dist/fs-access-polyfill.xpi dist/updates.json
+      # The release is a draft until here, so nobody gets one without the extension or a companion.
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.version.outputs.tag }}
+        run: gh release edit "$TAG" --draft=false --latest
