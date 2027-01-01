@@ -38,7 +38,8 @@ const onMessage = (message: object) => {
   else request.resolve(result);
 };
 
-const onDisconnect = () => {
+const disconnect = () => {
+  port?.disconnect();
   port = undefined;
   const requests = [...pending.values()];
   pending.clear();
@@ -51,7 +52,7 @@ const connect = (): browser.runtime.Port => {
   if (port) return port;
   port = browser.runtime.connectNative(HOST);
   port.onMessage.addListener(onMessage);
-  port.onDisconnect.addListener(onDisconnect);
+  port.onDisconnect.addListener(disconnect);
   return port;
 };
 
@@ -66,7 +67,7 @@ const open = <T>(): { id: number; chunks: Uint8Array<ArrayBuffer>[]; result: Pro
 
 const request = <T>(op: string, fields: object = {}): Promise<T> => {
   const { id, result } = open<T>();
-  connect().postMessage({ id, op, ...fields });
+  connect().postMessage({ ...fields, id, op });
   return result;
 };
 
@@ -114,7 +115,9 @@ export const writeDiskFile = async (path: string, origin: string, content: Array
 export const checkCompanion = async (): Promise<CompanionStatus> => {
   try {
     const { protocol } = await request<{ protocol: number }>('hello');
-    return protocol === PROTOCOL ? 'ready' : 'outdated';
+    if (protocol === PROTOCOL) return 'ready';
+    disconnect(); // The next check must start the program again, because the user may have updated it.
+    return 'outdated';
   } catch {
     return 'missing';
   }

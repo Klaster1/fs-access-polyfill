@@ -9,6 +9,7 @@ import {
 } from './companion.ts';
 import { allows, findFile, type LinkedFile, linkFile, saveFile } from './linked-files.ts';
 import type { Args, BackgroundRequest, Mode, PageOp, PickedFile, PickerOptions, Reply, Result } from './messages.ts';
+import { checkPickerOptions } from './picker-options.ts';
 
 type Sender = { origin: string; userGesture: boolean };
 
@@ -26,6 +27,10 @@ const requireFile = async (id: string, origin: string): Promise<LinkedFile> => {
   return file;
 };
 
+const requireMode = (mode: Mode) => {
+  if (mode !== 'read' && mode !== 'readwrite') throw new TypeError(`Invalid mode: ${mode}`);
+};
+
 const requireAccess = async (id: string, origin: string, mode: Mode): Promise<LinkedFile> => {
   const file = await requireFile(id, origin);
   if (!allows(file.access, mode)) throw new PageError('NotAllowedError', 'The user has not allowed this.');
@@ -36,9 +41,10 @@ let isPickerOpen = false;
 
 const pick = async (
   op: 'pickOpen' | 'pickSave',
-  { startIn, ...options }: PickerOptions,
+  message: PickerOptions,
   { origin, userGesture }: Sender,
 ): Promise<PickedFile[]> => {
+  const { startIn, ...options } = checkPickerOptions(message);
   if (!userGesture) {
     throw new PageError('SecurityError', 'Must be handling a user gesture to show a file picker.');
   }
@@ -64,10 +70,12 @@ const pageApi: { [Op in PageOp]: (args: Args<Op>, sender: Sender) => Promise<Res
   pickSave: (options, sender) => pick('pickSave', options, sender),
 
   async queryPermission({ id, mode }, { origin }) {
+    requireMode(mode);
     return allows((await requireFile(id, origin)).access, mode) ? 'granted' : 'prompt';
   },
 
   async requestPermission({ id, mode }, { origin, userGesture }) {
+    requireMode(mode);
     const file = await requireFile(id, origin);
     if (allows(file.access, mode)) return 'granted';
     if (!userGesture) throw new PageError('SecurityError', 'User activation is required to request permissions.');
@@ -81,6 +89,7 @@ const pageApi: { [Op in PageOp]: (args: Args<Op>, sender: Sender) => Promise<Res
   },
 
   async write({ id, bytes }, { origin }) {
+    if (!(bytes instanceof ArrayBuffer)) throw new TypeError('Invalid content');
     await writeDiskFile((await requireAccess(id, origin, 'readwrite')).path, origin, bytes);
   },
 };
@@ -126,6 +135,7 @@ browser.runtime.onMessage.addListener((message: BackgroundRequest | 'refreshStat
     const { origin } = sender;
     // A sandboxed page has the origin "null", which all of them share.
     if (!origin || origin === 'null') throw new PageError('SecurityError', 'This page has no origin of its own.');
+    if (!Object.hasOwn(pageApi, op)) throw new TypeError(`Invalid request: ${op}`);
     return pageApi[op](args as never, { origin, userGesture });
   });
 });

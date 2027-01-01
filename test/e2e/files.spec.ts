@@ -284,3 +284,29 @@ test("another site or a sandboxed page can't use the id of a file", async ({ ses
   const sandboxed = await session.open('https://app.test/sandboxed');
   expect(await readWithId(sandboxed)).toEqual({ error: { name: 'SecurityError', message: expect.any(String) } });
 });
+
+test('a page that skips the API can only open the dialog', async ({ session, site }) => {
+  const secret = session.path('secret.txt');
+  await writeFile(secret, 'secret');
+  await session.answer({});
+  for (const extra of [
+    { op: 'read', path: secret },
+    { op: 'write', path: secret, data: '', last: true },
+  ]) {
+    const request = { id: 1, op: 'pickOpen', args: { id: 1, types: [], multiple: false, ...extra } };
+    await site.evaluate((setup) => (window.name = setup), JSON.stringify([CONNECT_EVENT, request]));
+    const reply = await click(site, async () => {
+      const [event, request] = JSON.parse(window.name);
+      const { port1, port2 } = new MessageChannel();
+      window.dispatchEvent(new MessageEvent(event, { ports: [port2] }));
+      port1.postMessage(request);
+      return new Promise<string>((resolve) => {
+        port1.onmessage = ({ data }) => resolve(data.reply.error?.name ?? 'ok');
+        setTimeout(resolve, 3_000, 'no reply');
+      });
+    });
+    expect(reply).toBe('AbortError');
+  }
+  expect((await session.dialogs()).map(({ dialog }) => dialog)).toEqual(['open', 'open']);
+  expect(await readFile(secret, 'utf8')).toBe('secret');
+});

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { parsePickerOptions } from '../../extension/src/picker-options.ts';
+import { checkPickerOptions, parsePickerOptions } from '../../extension/src/picker-options.ts';
 
 test('no options mean every file type and one file', () => {
   assert.deepEqual(parsePickerOptions(), {
@@ -27,4 +27,20 @@ test('invalid options throw a TypeError', () => {
     { startIn: 'C:\\Windows' },
   ];
   for (const options of invalid) assert.throws(() => parsePickerOptions(options), TypeError);
+});
+
+test('a type without extensions accepts every file', () => {
+  const options = { types: [{ accept: { 'image/*': [] } }], excludeAcceptAllOption: true };
+  const { types, excludeAcceptAllOption } = parsePickerOptions(options);
+  assert.deepEqual({ types, excludeAcceptAllOption }, { types: [], excludeAcceptAllOption: false });
+});
+
+test('a message keeps the known options and nothing else', () => {
+  const parsed = { ...parsePickerOptions({ types: [{ accept: { 'text/plain': '.txt' } }] }), startIn: { id: 'a' } };
+  assert.deepEqual(checkPickerOptions({ ...parsed, op: 'read', id: 1, path: '/etc/passwd' }), parsed);
+  assert.equal(checkPickerOptions({ types: [], startIn: '/etc' }).startIn, undefined);
+  assert.deepEqual(checkPickerOptions({ types: [], startIn: { path: '/etc', id: 'a' } }).startIn, { id: 'a' });
+  for (const types of [undefined, [{ description: '', extensions: ['*'] }], Array(101).fill({ extensions: [] })]) {
+    assert.throws(() => checkPickerOptions({ types }), TypeError);
+  }
 });

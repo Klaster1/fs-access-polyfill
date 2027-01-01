@@ -5,9 +5,9 @@ A Firefox extension (TypeScript, `extension/`) and a native companion (Rust, `co
 ## How it works
 
 - `page.ts` runs in the page and replaces the API. `bridge.ts` runs in the extension's world of the same page and passes requests on. `background.ts` checks the permission. `companion.ts` talks to the program.
-- The page is not trusted. It holds an id, never a path. `background.ts` takes the origin from the sender, and `bridge.ts` checks the user's click.
+- The page is not trusted. It can skip `page.ts` and send the bridge any message, so `background.ts` checks every field again. It holds an id, never a path. `background.ts` takes the origin from the sender, and `bridge.ts` checks the user's click.
 - A page gets a real handle from its private file system, so Firefox can store it in IndexedDB. `placeholders.ts` explains the trick.
-- The background script stops when idle. Keep nothing in its variables that must last.
+- Firefox can stop the background script while no companion is connected. Keep nothing in its variables that must last.
 - The content scripts are registered only while the companion answers, so sites see plain Firefox without it.
 
 ## Rules
