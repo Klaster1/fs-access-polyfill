@@ -1,6 +1,9 @@
+use std::os::unix::process::parent_id;
+
 use objc2::MainThreadMarker;
 use objc2_app_kit::{
-    NSAlert, NSAlertSecondButtonReturn, NSAlertStyle, NSApplication, NSApplicationActivationPolicy,
+    NSAlert, NSAlertSecondButtonReturn, NSAlertStyle, NSApplication,
+    NSApplicationActivationOptions, NSApplicationActivationPolicy, NSRunningApplication,
 };
 use objc2_foundation::NSString;
 use rfd::FileDialog;
@@ -8,14 +11,23 @@ use rfd::FileDialog;
 use crate::error::Result;
 use crate::names::Filter;
 
-/// Creates the application that panels need, without a Dock icon, and puts it in front.
-pub fn come_to_front() {
-    if let Some(main_thread) = MainThreadMarker::new() {
-        let application = NSApplication::sharedApplication(main_thread);
-        application.setActivationPolicy(NSApplicationActivationPolicy::Accessory);
-        #[allow(deprecated)]
-        application.activateIgnoringOtherApps(true);
+/// Creates the application that panels need, without a Dock icon, and puts it in front while the
+/// dialog is open. Without the way back, Firefox stays inactive and ignores the next click.
+pub fn in_front<T>(show: impl FnOnce() -> T) -> T {
+    let Some(main_thread) = MainThreadMarker::new() else {
+        return show();
+    };
+    let application = NSApplication::sharedApplication(main_thread);
+    application.setActivationPolicy(NSApplicationActivationPolicy::Accessory);
+    #[allow(deprecated)]
+    application.activateIgnoringOtherApps(true);
+    let answer = show();
+    let firefox =
+        NSRunningApplication::runningApplicationWithProcessIdentifier(parent_id().cast_signed());
+    if let Some(firefox) = firefox.filter(|_| application.isActive()) {
+        firefox.activateWithOptions(NSApplicationActivationOptions::empty());
     }
+    answer
 }
 
 pub fn own(dialog: FileDialog) -> FileDialog {

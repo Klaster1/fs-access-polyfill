@@ -4,7 +4,9 @@ use super::prompts;
 use crate::error::Result;
 use crate::names::Filter;
 
-pub fn come_to_front() {}
+pub fn in_front<T>(show: impl FnOnce() -> T) -> T {
+    show()
+}
 
 pub fn own(dialog: FileDialog) -> FileDialog {
     dialog

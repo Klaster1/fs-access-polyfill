@@ -19,7 +19,6 @@ mod prompts;
 
 /// Returns `None` when the user closes the dialog.
 pub fn pick(options: &PickDialog) -> Option<Vec<PathBuf>> {
-    native::come_to_front();
     let mut dialog = native::own(FileDialog::new());
     for filter in native::native_filters(&options.filters, options.save) {
         dialog = dialog.add_filter(&filter.name, &filter.extensions);
@@ -30,23 +29,23 @@ pub fn pick(options: &PickDialog) -> Option<Vec<PathBuf>> {
     if let Some(name) = &options.file_name {
         dialog = dialog.set_file_name(name);
     }
-    if options.save {
-        dialog.save_file().map(|path| vec![path])
-    } else if options.multiple {
-        dialog.pick_files()
-    } else {
-        dialog.pick_file().map(|path| vec![path])
-    }
+    native::in_front(|| {
+        if options.save {
+            dialog.save_file().map(|path| vec![path])
+        } else if options.multiple {
+            dialog.pick_files()
+        } else {
+            dialog.pick_file().map(|path| vec![path])
+        }
+    })
 }
 
 /// "Don't allow" is the default, and closing the dialog means no.
 pub fn confirm(question: &Question) -> Result<bool> {
-    native::come_to_front();
-    native::confirm(question.title, &question.message)
+    native::in_front(|| native::confirm(question.title, &question.message))
 }
 
 /// A message with one button.
 pub fn tell(warning: bool, message: &str) {
-    native::come_to_front();
-    native::tell(warning, NAME, message);
+    native::in_front(|| native::tell(warning, NAME, message));
 }

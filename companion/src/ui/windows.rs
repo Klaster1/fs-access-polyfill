@@ -38,7 +38,9 @@ fn firefox_window() -> Option<Owner> {
     }
 }
 
-pub fn come_to_front() {}
+pub fn in_front<T>(show: impl FnOnce() -> T) -> T {
+    show()
+}
 
 pub fn own(dialog: FileDialog) -> FileDialog {
     match firefox_window() {
