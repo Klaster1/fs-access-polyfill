@@ -1,0 +1,122 @@
+name: Release
+
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: write
+  pull-requests: write
+
+concurrency: release # Two quick pushes to master must not race on the release pull request.
+
+jobs:
+  version:
+    # Nobody can download a release of a private repository. Start the workflow by hand to try it there.
+    if: ${{ !github.event.repository.private || github.event_name == 'workflow_dispatch' }}
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.release.outputs.tag_name }}
+    steps:
+      # Release Please keeps a pull request open that bumps the version and writes CHANGELOG.md from the commit titles.
+      - uses: googleapis/release-please-action@v5
+        id: pull-request
+      # The pull request holds only the version and the changelog, so it merges at once.
+      - name: Merge the release pull request
+        if: ${{ steps.pull-request.outputs.prs_created == 'true' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          NUMBER: ${{ fromJSON(steps.pull-request.outputs.pr || '{}').number }}
+        run: |
+          for attempt in 1 2 3 4 5; do
+            gh pr merge "$NUMBER" --squash && exit 0
+            echo "Attempt $attempt failed: GitHub may still be working out whether #$NUMBER can merge."
+            sleep 10
+          done
+          exit 1
+      # A merge made with the workflow's own token starts no workflow, so the second call here tags the release.
+      - uses: googleapis/release-please-action@v5
+        id: release
+        if: ${{ steps.pull-request.outputs.prs_created == 'true' }}
+        with:
+          skip-github-pull-request: true
+
+  companion:
+    needs: version
+    if: ${{ needs.version.outputs.tag }}
+    strategy:
+      matrix:
+        include:
+          - os: windows-latest
+            targets: x86_64-pc-windows-msvc
+          - os: macos-latest
+            targets: aarch64-apple-darwin x86_64-apple-darwin
+          - os: ubuntu-latest
+            targets: x86_64-unknown-linux-musl
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ needs.version.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.version.outputs.tag }}
+      - name: Build
+        run: |
+          rustup target add ${{ matrix.targets }}
+          for target in ${{ matrix.targets }}; do
+            cargo build --release --locked --manifest-path companion/Cargo.toml --target "$target"
+          done
+          mkdir out
+      - name: Upload the Windows program
+        if: runner.os == 'Windows'
+        run: |
+          cp companion/target/x86_64-pc-windows-msvc/release/fs-access-polyfill.exe out/
+          gh release upload "$TAG" out/fs-access-polyfill.exe
+      - name: Upload the macOS program
+        if: runner.os == 'macOS'
+        run: |
+          lipo -create -output out/fs-access-polyfill companion/target/*-apple-darwin/release/fs-access-polyfill
+          codesign --force --sign - out/fs-access-polyfill
+          tar czf fs-access-polyfill-macos.tar.gz -C out fs-access-polyfill
+          gh release upload "$TAG" fs-access-polyfill-macos.tar.gz
+      - name: Upload the Linux program
+        if: runner.os == 'Linux'
+        run: |
+          cp companion/target/x86_64-unknown-linux-musl/release/fs-access-polyfill out/
+          tar czf fs-access-polyfill-linux.tar.gz -C out fs-access-polyfill
+          gh release upload "$TAG" fs-access-polyfill-linux.tar.gz
+
+  extension:
+    # Firefox offers the update as soon as updates.json is there, so the companion's files go first.
+    needs: [version, companion]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.version.outputs.tag }}
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Sign on addons.mozilla.org
+        env:
+          WEB_EXT_API_KEY: ${{ secrets.WEB_EXT_API_KEY }}
+          WEB_EXT_API_SECRET: ${{ secrets.WEB_EXT_API_SECRET }}
+        run: npx web-ext sign --channel unlisted --source-dir dist/extension --artifacts-dir dist/signed
+      - name: Upload the extension
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.version.outputs.tag }}
+        run: |
+          mv dist/signed/*.xpi dist/fs-access-polyfill.xpi
+          node scripts/updates.ts
+          gh release upload "$TAG" dist/fs-access-polyfill.xpi dist/updates.json

@@ -1,0 +1,65 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  extension:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - run: npm ci
+      - run: npm run format:check
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+      - run: npm run lint
+
+  system:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: companion
+      - run: npm ci
+      - name: Check the companion's formatting
+        run: cargo fmt --check --manifest-path companion/Cargo.toml
+      - name: Lint the companion
+        run: cargo clippy --locked --all-targets --manifest-path companion/Cargo.toml -- -D warnings
+      - name: Test the companion
+        run: cargo test --locked --manifest-path companion/Cargo.toml
+      - run: npx playwright install --with-deps firefox
+      - run: npm run build:test
+      - name: Test the extension and the companion in Firefox
+        run: npm run test:e2e
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: e2e-${{ matrix.os }}
+          path: dist/test/results
+          if-no-files-found: ignore
+          retention-days: 3
