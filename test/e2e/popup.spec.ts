@@ -1,5 +1,5 @@
-import { expect, type Page, test } from '@playwright/test';
 import path from 'node:path';
+import { expect, type Page, test } from '@playwright/test';
 import type { CompanionStatus } from '../../extension/src/companion.ts';
 import type { LinkedFile } from '../../extension/src/linked-files.ts';
 

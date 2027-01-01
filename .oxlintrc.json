@@ -1,0 +1,12 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "overrides": [
+    {
+      "files": ["test/e2e/**"],
+      "rules": {
+        "no-empty-pattern": "off", // Playwright requires the pattern in a fixture without dependencies.
+        "no-eval": "off"
+      }
+    }
+  ]
+}

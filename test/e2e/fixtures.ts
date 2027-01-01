@@ -1,7 +1,7 @@
-import { test as base, type BrowserContext, firefox, type Page } from '@playwright/test';
 import { existsSync } from 'node:fs';
 import { readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
+import { test as base, type BrowserContext, firefox, type Page } from '@playwright/test';
 import { EXTENSION_ID, TEST_XPI } from './host.ts';
 import { freePort, installAddon } from './install-addon.ts';
 

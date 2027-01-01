@@ -1,6 +1,6 @@
-import type { Page } from '@playwright/test';
 import { existsSync } from 'node:fs';
 import { readFile, rm, stat, writeFile } from 'node:fs/promises';
+import type { Page } from '@playwright/test';
 import { CONNECT_EVENT } from '../../extension/src/messages.ts';
 import { CLICK_LASTS_MS, expect, test } from './fixtures.ts';
 
