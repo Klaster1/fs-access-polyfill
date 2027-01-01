@@ -1,0 +1,40 @@
+{
+  "name": "fs-access-polyfill",
+  "version": "0.1.0",
+  "description": "Gives web apps in Firefox the file pickers that Chrome has.",
+  "type": "module",
+  "private": true,
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Klaster1/fs-access-polyfill.git"
+  },
+  "author": {
+    "name": "Klaster_1",
+    "email": "klaster1@gmail.com"
+  },
+  "license": "MIT",
+  "scripts": {
+    "build": "node scripts/build.ts",
+    "build:companion": "cargo build --release --locked --manifest-path companion/Cargo.toml",
+    "typecheck": "tsc",
+    "format:check": "prettier --check .",
+    "lint": "web-ext lint --source-dir dist/extension --self-hosted --warnings-as-errors",
+    "test": "node --test test/unit/*.test.ts",
+    "build:test": "node scripts/build.ts --test && cargo build --locked --features scripted-dialogs --manifest-path companion/Cargo.toml --target-dir companion/target/e2e",
+    "test:e2e": "playwright test",
+    "sign": "pwsh -NoProfile -File scripts/sign.ps1"
+  },
+  "engines": {
+    "node": ">=26.15.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "@types/firefox-webext-browser": "^143.0.1",
+    "@types/node": "^26.6.12",
+    "esbuild": "^0.28.2",
+    "prettier": "^3.10.3",
+    "prettier-plugin-organize-imports": "^4.3.0",
+    "typescript": "^6.0.3",
+    "web-ext": "^10.10.0"
+  }
+}

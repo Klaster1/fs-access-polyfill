@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>FS Access Polyfill</title>
+    <link rel="stylesheet" href="popup.css" />
+    <script src="popup.js" defer></script>
+  </head>
+  <body>
+    <h1>FS Access Polyfill</h1>
+
+    <section id="setup" hidden>
+      <p id="setup-reason"></p>
+      <ol>
+        <li id="setup-windows">
+          <a href="https://github.com/Klaster1/fs-access-polyfill/releases/latest/download/fs-access-polyfill.exe">
+            Download the companion
+          </a>
+          and open it once. It installs for your Windows account only.
+        </li>
+        <li id="setup-terminal" hidden>
+          Run this in a terminal. It installs the companion for your account only.
+          <code></code>
+        </li>
+        <li><button id="check">Check again</button></li>
+      </ol>
+      <p id="still-missing" role="status"></p>
+    </section>
+
+    <section id="files" hidden>
+      <p id="empty">No site can use your files. A site gets a file when you pick it in that site's file dialog.</p>
+      <div id="sites"></div>
+    </section>
+
+    <template id="site-template">
+      <h2></h2>
+      <ul></ul>
+    </template>
+    <template id="file-template">
+      <li>
+        <span class="name"></span>
+        <span class="access"></span>
+        <button>Remove access</button>
+      </li>
+    </template>
+  </body>
+</html>

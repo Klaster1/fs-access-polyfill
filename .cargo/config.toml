@@ -1,0 +1,4 @@
+# The exe must run on a PC without the Visual C++ runtime, so it links the CRT statically.
+# The file is here because cargo reads config from the current folder, not from --manifest-path.
+[target.'cfg(all(windows, target_env = "msvc"))']
+rustflags = ["-C", "target-feature=+crt-static"]
