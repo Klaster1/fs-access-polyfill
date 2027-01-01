@@ -127,7 +127,10 @@ impl Pending {
             file.sync_all()?;
         }
         retry(|| {
-            fs::metadata(&self.target)?;
+            // A failed replace can take the target away. The new content must still get its name then.
+            if !self.keep {
+                fs::metadata(&self.target)?;
+            }
             sys::replace(&self.temporary, &self.target, &mut self.keep)
         })
     }

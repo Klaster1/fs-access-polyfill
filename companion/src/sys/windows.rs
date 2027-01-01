@@ -158,16 +158,20 @@ pub fn replace(temporary: &Path, target: &Path, keep: &mut bool) -> io::Result<(
     let from = wide(temporary);
     let to = wide(target);
     let win32 = |error: windows::core::Error| io::Error::from_raw_os_error(error.code().0 & 0xFFFF);
-    let replaced = unsafe {
-        ReplaceFileW(
-            PCWSTR(to.as_ptr()),
-            PCWSTR(from.as_ptr()),
-            PCWSTR::null(),
-            REPLACEFILE_IGNORE_MERGE_ERRORS,
-            None,
-            None,
-        )
-        .map_err(win32)
+    let replaced = match *keep {
+        // An earlier call took the target away, so only the move is left.
+        true => Err(io::Error::from_raw_os_error(1176)),
+        false => unsafe {
+            ReplaceFileW(
+                PCWSTR(to.as_ptr()),
+                PCWSTR(from.as_ptr()),
+                PCWSTR::null(),
+                REPLACEFILE_IGNORE_MERGE_ERRORS,
+                None,
+                None,
+            )
+            .map_err(win32)
+        },
     };
     match replaced {
         // The file system lacks ReplaceFileW, as some cloud drives do. 1176 means that the
@@ -456,5 +460,16 @@ mod tests {
             assert!(start.elapsed() < Duration::from_secs(10));
             std::thread::sleep(Duration::from_millis(100));
         }
+    }
+
+    #[test]
+    fn finishes_a_replace_that_took_the_target_away() {
+        let folder = fresh_folder("replace-half-done");
+        let (temporary, target) = (folder.join("new.tmp"), folder.join("data.json"));
+        fs::write(&temporary, "new").unwrap();
+        let mut keep = true;
+        replace(&temporary, &target, &mut keep).unwrap();
+        assert!(!keep);
+        assert_eq!(fs::read_to_string(&target).unwrap(), "new");
     }
 }
