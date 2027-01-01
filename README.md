@@ -34,6 +34,19 @@ To remove the companion, use "Installed apps" on Windows, or run this:
 
 On Linux, the file dialogs come from the desktop portal, and the question about changes needs Zenity or KDialog. Most desktops have both parts.
 
+### Firefox from Flatpak
+
+Its sandbox keeps the companion out by default. Firefox 157 and newer can reach it through a system helper, which takes three more steps:
+
+1. Install `xdg-native-messaging-proxy`. Fedora 44, Ubuntu 26.04 and Debian 13 backports have the package.
+2. Let Firefox talk to it:
+   ```sh
+   flatpak override --user --talk-name=org.freedesktop.NativeMessagingProxy org.mozilla.firefox
+   ```
+3. In `about:config`, set `widget.use-xdg-desktop-portal.native-messaging-proxy` to `2`. Then restart Firefox.
+
+This lets any extension with the "Exchange messages with programs other than Firefox" permission start its registered program, as in Firefox outside Flatpak.
+
 ## What a site can do
 
 - A site gets a file only when you pick it in the system's file dialog. It sees the file's name and content, not its path.
@@ -48,7 +61,7 @@ On Linux, the file dialogs come from the desktop portal, and the question about 
 - Files over 512 MB, since a file goes through memory as a whole.
 - Pages inside frames.
 - Private windows and Firefox for Android.
-- Firefox from Flatpak: its sandbox keeps the companion out. I haven't tried the Snap version.
+- Firefox from Snap. I haven't tried it.
 
 ## Development
 
