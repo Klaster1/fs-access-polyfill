@@ -19,7 +19,29 @@ type Rule = (PathBuf, bool);
 static RULES: LazyLock<Vec<Rule>> = LazyLock::new(|| {
     let mut rules = sys::folder_rules();
     if let Some(home) = dirs::home_dir() {
-        let secrets = [".ssh", ".gnupg", ".aws", ".azure", ".kube", ".docker"];
+        // Folders and files with keys, tokens or passwords.
+        let secrets = [
+            ".aws",
+            ".azure",
+            ".cargo/credentials",
+            ".cargo/credentials.toml",
+            ".config",
+            ".docker",
+            ".git-credentials",
+            ".gnupg",
+            ".kube",
+            ".librewolf",
+            ".mozilla",
+            ".netrc",
+            "_netrc",
+            ".npmrc",
+            ".password-store",
+            ".pki",
+            ".pypirc",
+            ".ssh",
+            ".thunderbird",
+            ".waterfox",
+        ];
         rules.extend(secrets.map(|name| (home.join(name), true)));
     }
     // A folder that is a link counts at both places.
@@ -130,6 +152,9 @@ mod tests {
             ".aws/credentials",
             "x/../.kube/config",
             ".docker/a",
+            ".config/gh/hosts.yml",
+            ".netrc",
+            ".cargo/credentials.toml",
         ] {
             assert!(refused(home().join(path)), "{path}");
         }

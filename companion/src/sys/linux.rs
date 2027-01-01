@@ -12,10 +12,9 @@ pub fn folder_rules() -> Vec<(PathBuf, bool)> {
     ];
     let mut rules: Vec<(PathBuf, bool)> = system.map(|folder| (folder.into(), true)).into();
     if let Some(home) = dirs::home_dir() {
-        rules.push((home.join(".config"), true));
         rules.push((home.join(".local/share"), true));
-        // The browser profiles, saved passwords included, of the usual, Flatpak and Snap Firefox.
-        let profiles = [".mozilla", ".var", ".snap", "snap"];
+        // The data of Flatpak and Snap programs, such as browser profiles with saved passwords.
+        let profiles = [".var", ".snap", "snap"];
         rules.extend(profiles.map(|name| (home.join(name), true)));
         // Some systems keep the home folders in /var.
         rules.push((home, false));
