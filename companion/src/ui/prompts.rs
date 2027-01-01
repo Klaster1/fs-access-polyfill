@@ -54,16 +54,12 @@ pub fn question(title: &str, message: &str) -> [Prompt; 2] {
     ]
 }
 
-pub fn message(warning: bool, title: &str, message: &str) -> [Prompt; 2] {
-    let (zenity, kdialog) = match warning {
-        true => ("--warning", "--sorry"),
-        false => ("--info", "--msgbox"),
-    };
+pub fn message(title: &str, message: &str) -> [Prompt; 2] {
     [
         Prompt {
             program: "zenity",
             arguments: vec![
-                zenity.into(),
+                "--warning".into(),
                 "--no-markup".into(),
                 format!("--title={title}"),
                 format!("--text={}", plain_for_zenity(message)),
@@ -75,7 +71,7 @@ pub fn message(warning: bool, title: &str, message: &str) -> [Prompt; 2] {
             arguments: vec![
                 "--title".into(),
                 title.into(),
-                kdialog.into(),
+                "--sorry".into(),
                 plain_for_kdialog(message),
             ],
             yes: 0,
@@ -157,12 +153,9 @@ mod tests {
 
     #[test]
     fn builds_the_messages() {
-        let [zenity, kdialog] = message(true, "T", "text");
+        let [zenity, kdialog] = message("T", "text");
         assert_eq!(zenity.arguments[0], "--warning");
         assert_eq!(kdialog.arguments[2], "--sorry");
-        let [zenity, kdialog] = message(false, "T", "text");
-        assert_eq!(zenity.arguments[0], "--info");
-        assert_eq!(kdialog.arguments[2], "--msgbox");
     }
 
     #[test]

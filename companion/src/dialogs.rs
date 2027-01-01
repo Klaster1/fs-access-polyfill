@@ -56,7 +56,6 @@ fn pick(save: bool, options: &Pick) -> Result<Value> {
         let paths = ui::pick(&dialog).ok_or(ABORTED)?;
         match accept(save, &paths) {
             Err(error) if error == gate::REFUSED => ui::tell(
-                true,
                 "FS Access Polyfill can't open files in that folder. \
                  Choose a file in another folder.",
             ),

@@ -11,7 +11,7 @@ I made it for [Timer](https://github.com/Klaster1/timer-5), which syncs its task
 You need two parts: the extension, and a small companion program that reads and writes the files. An extension can't touch the disk by itself.
 
 1. Install the companion.
-   - Windows: download [fs-access-polyfill.exe](https://github.com/Klaster1/fs-access-polyfill/releases/latest/download/fs-access-polyfill.exe) and open it once. The program isn't signed, so Windows may warn you about it.
+   - Windows: download [fs-access-polyfill.exe](https://github.com/Klaster1/fs-access-polyfill/releases/latest/download/fs-access-polyfill.exe) and open it once. It shows a message only if something goes wrong. The program isn't signed, so Windows may warn you about it.
    - macOS:
      ```sh
      curl -L https://github.com/Klaster1/fs-access-polyfill/releases/latest/download/fs-access-polyfill-macos.tar.gz | tar xz && ./fs-access-polyfill

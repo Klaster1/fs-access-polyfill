@@ -22,6 +22,6 @@ pub fn confirm(title: &str, message: &str) -> Result<bool> {
 }
 
 /// Without a dialog program the message only goes to stderr.
-pub fn tell(warning: bool, title: &str, message: &str) {
-    let _ = prompts::ask(&prompts::message(warning, title, message));
+pub fn tell(title: &str, message: &str) {
+    let _ = prompts::ask(&prompts::message(title, message));
 }

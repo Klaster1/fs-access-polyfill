@@ -76,7 +76,9 @@ fn report(quiet: bool, result: io::Result<()>, done: &str, failed: &str) -> Exit
     if !quiet {
         // For a run from a terminal, which may have no display. Windows has no output here.
         eprintln!("{message}");
-        ui::tell(code != ExitCode::SUCCESS, &message);
+        if code != ExitCode::SUCCESS {
+            ui::tell(&message);
+        }
     }
     code
 }

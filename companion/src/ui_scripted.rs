@@ -46,8 +46,8 @@ pub fn confirm(question: &Question) -> Result<bool> {
     Ok(ask("confirm", json!(question)).allow)
 }
 
-pub fn tell(warning: bool, _message: &str) {
-    REFUSED.store(warning, Ordering::Relaxed);
+pub fn tell(_message: &str) {
+    REFUSED.store(true, Ordering::Relaxed);
 }
 
 fn ask(dialog: &str, mut request: Value) -> Answers {

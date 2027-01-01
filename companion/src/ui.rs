@@ -45,7 +45,7 @@ pub fn confirm(question: &Question) -> Result<bool> {
     native::in_front(|| native::confirm(question.title, &question.message))
 }
 
-/// A message with one button.
-pub fn tell(warning: bool, message: &str) {
-    native::in_front(|| native::tell(warning, NAME, message));
+/// A warning with one button.
+pub fn tell(message: &str) {
+    native::in_front(|| native::tell(NAME, message));
 }

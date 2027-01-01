@@ -74,10 +74,8 @@ pub fn confirm(title: &str, message: &str) -> crate::error::Result<bool> {
     Ok(answer == MessageDialogResult::Custom("Allow".into()))
 }
 
-pub fn tell(warning: bool, title: &str, message: &str) {
-    let level = match warning {
-        true => MessageLevel::Warning,
-        false => MessageLevel::Info,
-    };
-    message_dialog(title, message).set_level(level).show();
+pub fn tell(title: &str, message: &str) {
+    message_dialog(title, message)
+        .set_level(MessageLevel::Warning)
+        .show();
 }

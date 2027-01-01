@@ -55,12 +55,8 @@ pub fn confirm(title: &str, message: &str) -> Result<bool> {
     Ok(answer == Some(NSAlertSecondButtonReturn))
 }
 
-pub fn tell(warning: bool, title: &str, message: &str) {
-    let style = match warning {
-        true => NSAlertStyle::Warning,
-        false => NSAlertStyle::Informational,
-    };
-    alert(style, title, message, &["OK"]);
+pub fn tell(title: &str, message: &str) {
+    alert(NSAlertStyle::Warning, title, message, &["OK"]);
 }
 
 /// The alerts of rfd belong to a system process and stay on the screen when this program ends.
